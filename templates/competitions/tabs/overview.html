@@ -35,8 +35,25 @@
   </section>
   <section class="card"><h2>{% icon "link" %} Share</h2>
     {% if competition.public_board %}
-      <p class="muted">Read-only spectator board (no contact details):</p>
-      <div class="code-box"><code>{{ board_url }}</code><button class="btn btn-ghost btn-sm" type="button" data-copy="{{ board_url }}">{% icon "copy" %} Copy</button></div>
+      <p class="muted">Read-only spectator board for friends &amp; family — live scores and standings, no login, no contact details.</p>
+      <div class="invite-share">
+        <figure class="qr-box">
+          <img class="qr-img" src="{{ board_qr }}" width="220" height="220"
+               alt="QR code that opens the spectator board for {{ competition.name }}">
+          <figcaption>Scan to watch live</figcaption>
+          <a class="btn btn-ghost btn-sm" href="{{ board_qr }}" download="{{ competition.name|slugify }}-spectator-qr.png" data-no-loading="1">{% icon "download" %} Download QR (PNG)</a>
+        </figure>
+        <div>
+          <div class="code-box"><code>{{ board_url }}</code><button class="btn btn-ghost btn-sm" type="button" data-copy="{{ board_url }}">{% icon "copy" %} Copy link</button></div>
+          <div class="actions" style="margin-top:.75rem">
+            <a class="btn btn-ghost btn-sm" href="sms:?&body=Watch%20{{ competition.name|urlencode }}%20live%3A%20{{ board_url|urlencode }}">{% icon "message" %} Text</a>
+            <a class="btn btn-ghost btn-sm" href="mailto:?subject={{ competition.name|urlencode }}%20%E2%80%94%20live%20scores&body=Follow%20{{ competition.name|urlencode }}%20live%3A%20{{ board_url|urlencode }}">{% icon "mail" %} Email</a>
+            <a class="btn btn-ghost btn-sm" href="{{ board_url }}" target="_blank" rel="noopener">{% icon "eye" %} Open board</a>
+          </div>
+          <p class="muted"><small>Tip: print the QR and post it at the courts. Turn the board off any time in Settings.</small></p>
+        </div>
+      </div>
+    {% else %}
     {% else %}<p class="muted">Spectator board is off (Settings).</p>{% endif %}
     <p style="margin-top:1rem"><a href="?tab=roster">{% icon "ticket" %} Create an invite code on the Roster tab</a></p>
     <hr><h3>Recent activity</h3>

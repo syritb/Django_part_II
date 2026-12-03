@@ -614,6 +614,8 @@ def detail(request, pk):
     builder = {"overview": _tab_overview, "roster": _tab_roster, "schedule": _tab_schedule,
                "scores": _tab_scores, "leaderboards": _tab_leaderboards, "settings": _tab_settings}[tab]
     ctx.update(builder(request, comp, session, admin, reg))
+    if tab == "overview" and admin and comp.public_board:
+        ctx["board_qr"] = qr_png_data_uri(ctx["board_url"])   # QR for the spectator link
     return render(request, "competitions/detail.html", ctx)
 
 
