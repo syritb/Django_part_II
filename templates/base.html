@@ -1,0 +1,39 @@
+{% load static courtflow %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14532D">
+  <title>{% block title %}{{ APP_NAME }}{% endblock %} · {{ APP_NAME }}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10' fill='%23BEF264' stroke='%2314532D' stroke-width='2'/></svg>">
+  <link rel="stylesheet" href="{% static 'css/courtflow.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% block body %}{% endblock %}
+
+  {% if messages %}
+  <div class="messages" role="status" aria-live="polite">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">
+      {% if message.tags == "error" %}{% icon "alert" %}{% elif message.tags == "warning" %}{% icon "alert" %}{% elif message.tags == "info" %}{% icon "info" %}{% else %}{% icon "check" %}{% endif %}
+      <span>{{ message }}</span>
+      <button type="button" aria-label="Dismiss">{% icon "x" %}</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p data-confirm-text></p>
+      <div class="actions">
+        <button class="btn btn-danger" value="ok" data-confirm-ok data-no-loading="1">Confirm</button>
+        <button class="btn btn-ghost" value="cancel" data-no-loading="1">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="{% static 'js/courtflow.js' %}" defer></script>
+</body>
+</html>

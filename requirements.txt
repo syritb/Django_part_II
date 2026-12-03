@@ -1,0 +1,9 @@
+# Compatible ranges. After `pip install -r requirements.txt` works and tests pass,
+# lock exact versions with:  pip freeze > requirements.lock.txt
+Django>=5.2,<5.3            # 5.2 LTS, supports Python 3.10–3.13
+gunicorn>=23.0,<24          # production web server (Linux/macOS; not used on Windows)
+whitenoise>=6.8,<7          # serves CSS/JS in production
+dj-database-url>=2.3,<4     # reads DATABASE_URL
+psycopg[binary]>=3.2,<4     # PostgreSQL driver
+segno>=1.6,<2          #QR codes for invite links
+openpyxl>=3.1,<4        #read/write Excel roster templates

@@ -1,0 +1,71 @@
+{% extends "base_app.html" %}
+{% load courtflow %}
+{% block title %}All players{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Director view</p>
+    <h1>All players</h1>
+    <p>{{ players|length }} player{{ players|length|pluralize }} across all your competitions.</p>
+  </div>
+  <a class="btn btn-ghost" href="?{{ query }}{% if query %}&{% endif %}format=csv" data-no-loading="1">{% icon "list" %} Download CSV</a>
+</div>
+
+{# ---- Search / filter / sort (a GET form, so the URL can be bookmarked) ---- #}
+<form method="get" class="card inline-fields" role="search" style="margin-bottom:1.25rem">
+  <div class="field"><label for="q">Search</label>
+    <input id="q" type="search" name="q" value="{{ q }}" placeholder="Name or email"></div>
+  <div class="field"><label for="skill">Skill level</label>
+    <select id="skill" name="skill">
+      <option value="">All levels</option>
+      {% for value, label in skills %}<option value="{{ value }}" {% if value == skill %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="sort">Sort by</label>
+    <select id="sort" name="sort">
+      <option value="name" {% if sort == "name" %}selected{% endif %}>Name (A–Z)</option>
+      <option value="joined" {% if sort == "joined" %}selected{% endif %}>Newest members</option>
+      <option value="games" {% if sort == "games" %}selected{% endif %}>Most games</option>
+      <option value="win" {% if sort == "win" %}selected{% endif %}>Best win %</option>
+    </select></div>
+  <button class="btn" type="submit" data-no-loading="1">{% icon "search" %} Apply</button>
+</form>
+
+<section class="card">
+  <div class="alert alert-info">{% icon "info" %}
+    <span><strong>Level check</strong> compares each player's win % and average point margin after {{ min_games }}+ games.
+      It's a hint for placing players in the right skill level, not an official rating.</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <caption class="sr-only">All registered players</caption>
+      <thead><tr>
+        <th>Name</th><th>Email</th><th>Skill</th><th>Member since</th><th>Competitions</th>
+        <th class="num"><abbr title="Games played">GP</abbr></th>
+        <th class="num"><abbr title="Wins–Losses">W–L</abbr></th>
+        <th class="num">Win %</th>
+        <th class="num"><abbr title="Average point differential per game">Avg +/−</abbr></th>
+        <th>Level check</th><th><span class="sr-only">Actions</span></th>.
+      </tr></thead>
+      <tbody>
+      {% for p in players %}
+        <tr>
+          <th scope="row">{{ p.name }}{% if p.is_guest %} <small class="muted">(guest, no account)</small>{% endif %}</th>
+          <td>{% if p.email %}<a href="mailto:{{ p.email }}">{{ p.email }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td>{{ p.skill_label }}</td>
+          <td>{{ p.member_since|date:"M j, Y" }}</td>
+          <td><small>{{ p.competitions|join:", " }}</small></td>
+          <td class="num">{{ p.played }}</td>
+          <td class="num">{{ p.wins }}–{{ p.losses }}</td>
+          <td class="num">{% if p.win_pct is not None %}{{ p.win_pct }}%{% else %}—{% endif %}</td>
+          <td class="num">{% if p.avg_margin is not None %}{% if p.avg_margin > 0 %}+{% endif %}{{ p.avg_margin }}{% else %}—{% endif %}</td>
+          <td>{% badge p.level_code p.level_label %}</td>
+          <td>{% if p.reg_id %}<a class="btn btn-ghost btn-sm" href="{% url 'competitions:edit_player' p.comp_id p.reg_id %}?next={{ request.get_full_path|urlencode }}">{% icon "edit" %}Edit</a>{% else %}<small class="muted" title="Players with an account edit their own details">Self-managed</small>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="11">{% include "partials/empty.html" with icon_name="users" title="No players found" text="Try a different search, or invite players from a competition's Roster tab." %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

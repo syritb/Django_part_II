@@ -1,0 +1,11 @@
+<div class="field{% if field.errors %} has-error{% endif %}" data-field="{{ field.name }}">
+  {% if field.field.widget.input_type == "checkbox" %}
+    <label class="check" for="{{ field.id_for_label }}">{{ field }} <span>{{ field.label }}</span></label>
+  {% elif field.field.widget.input_type == "radio" %}
+    <fieldset class="radio-cards"><legend>{{ field.label }}{% if field.field.required %} <span class="sr-only">(required)</span>{% endif %}</legend>{{ field }}</fieldset>
+  {% else %}
+    {{ field.label_tag }}{{ field }}
+  {% endif %}
+  {% if field.help_text %}<div class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+  {{ field.errors }}
+</div>

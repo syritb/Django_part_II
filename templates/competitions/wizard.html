@@ -1,0 +1,63 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}Create competition{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">New competition</p><h1>{% for k, label, f in steps %}{% if k == step %}{{ label }}{% endif %}{% endfor %}</h1>
+  <p>Your answers are kept as you move back and forth. Nothing is created until you press <strong>Create</strong> on the Review step.</p></div>
+  <a class="btn btn-ghost btn-sm" href="?reset=1" data-no-loading="1">{% icon "refresh" %} Start over</a></div>
+
+<nav aria-label="Wizard steps"><ol class="stepper">
+  {% for k, label, f in steps %}
+  <li class="{% if k == step %}current{% endif %}{% if k in done %} done{% endif %}">
+    <a href="{% url 'competitions:wizard_step' k %}" {% if k == step %}aria-current="step"{% endif %}><span class="num">{{ forloop.counter }}</span>{{ label }}</a>
+  </li>{% endfor %}
+</ol></nav>
+
+{% if step == "review" %}
+  <div class="card">
+    {% if bad_steps %}
+      <div class="alert alert-error" role="alert">{% icon "alert" %}<div>Some steps still need attention:
+        <ul>{% for b in bad_steps %}<li><a href="{% url 'competitions:wizard_step' b %}">{{ b|capfirst }}</a></li>{% endfor %}</ul></div></div>
+    {% else %}
+      {% with b=cleaned.basics d=cleaned.division c=cleaned.courts r=cleaned.rules %}
+      <div class="grid grid-2">
+        <div><h2>{{ b.name }}</h2>
+          <dl class="kv">
+            <dt>Type</dt><dd>{{ b.kind|capfirst }} · {{ b.num_weeks }} week{{ b.num_weeks|pluralize }}</dd>
+            <dt>Starts</dt><dd>{{ b.start_date|date:"l, M j, Y" }} at {{ c.start_time|time:"g:i A" }}</dd>
+            <dt>Venue</dt><dd>{{ b.venue }}</dd>
+            <dt>Division</dt><dd>{{ division_label }}{% if d.gender_division %} ({{ d.gender_division }}){% endif %} · {{ d.skill|capfirst }}</dd>
+            <dt>Entrants</dt><dd>{{ players }} player{{ players|pluralize }}{% if fixed %} → {{ entrants }} team{{ entrants|pluralize }}{% endif %}</dd>
+            <dt>Courts</dt><dd>{{ c.court_count }} · {{ c.session_minutes }} min sessions · {{ c.slot_minutes }} min slots</dd>
+            <dt>Games / entrant</dt><dd>{{ games_label }}</dd>
+            <dt>Scoring</dt><dd>To {{ r.win_score }}, win by {{ r.win_by }}{% if r.allow_player_scores %} · players can submit{% endif %}</dd>
+            <dt>Repeats</dt><dd>Opponents: {% if auto %}allowed (needed for players − 1 games){% else %}{{ r.allow_opponent_repeats|yesno:"allowed,not allowed" }}{% endif %}{% if not fixed %} · Partners: {{ r.allow_partner_repeats|yesno:"allowed,not allowed" }}{% endif %}</dd>
+          </dl></div>
+        <div><h2>{% icon "activity" %} Feasibility by week</h2>
+          {% for f in feasibility %}<h3 style="margin-top:1rem">Week {{ f.week }}</h3>{% include "partials/feasibility.html" with report=f.report %}
+          {% empty %}<p class="muted">Add players to see feasibility.</p>{% endfor %}
+          <p class="muted"><small>Feasibility uses the roster count (or "Expected players"). You can still create the competition and invite players first.</small></p>
+        </div>
+      </div>
+      {% endwith %}
+    {% endif %}
+    <form method="post" class="actions" style="margin-top:1.5rem">{% csrf_token %}
+      <button class="btn btn-ghost" type="submit" name="action" value="back">{% icon "arrow-left" %} Back</button>
+      {% if not bad_steps %}<button class="btn btn-lime" type="submit" name="action" value="create">{% icon "check" %} Create competition</button>{% endif %}
+    </form>
+  </div>
+{% else %}
+  <form method="post" novalidate class="card">{% csrf_token %}
+    {% include "partials/form.html" %}
+    {% if step == "courts" %}
+      <div class="feas" data-feasibility data-fixed="{% if fixed %}1{% else %}0{% endif %}" data-entrants="{{ entrants }}" aria-live="polite">
+        <strong>{% icon "activity" %} Live feasibility check</strong>
+        <div data-feas-out><noscript>Feasibility is shown on the Review step.</noscript></div>
+      </div>
+    {% endif %}
+    <div class="actions" style="margin-top:1.5rem">
+      {% if idx > 0 %}<button class="btn btn-ghost" type="submit" name="action" value="back">{% icon "arrow-left" %} Back</button>{% endif %}
+      <button class="btn" type="submit" name="action" value="next">Next {% icon "arrow-right" %}</button>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

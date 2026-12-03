@@ -1,0 +1,39 @@
+{% load courtflow %}
+{# expects: standings (payload dict), live_url #}
+<div data-live-url="{{ live_url }}" data-poll-seconds="{{ POLL_SECONDS }}">
+  <div class="card-head">
+    <div class="tabs" role="tablist" aria-label="Leaderboard type" style="margin:0">
+      <button role="tab" id="tab-wl" aria-controls="panel-wl" aria-selected="true">{% icon "trophy" %} Win / Loss</button>
+      <button role="tab" id="tab-pts" aria-controls="panel-pts" aria-selected="false" tabindex="-1">{% icon "activity" %} Total Points</button>
+    </div>
+    <span class="live-status" data-live-status aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span>{% if standings.final %}Final{% else %}Live{% endif %}</span></span>
+  </div>
+  {% if standings.final %}<div class="alert">{% icon "flag" %}<span>Final standings — frozen when the competition was completed.</span></div>{% endif %}
+  <div id="panel-wl" role="tabpanel" aria-labelledby="tab-wl">
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Win/loss standings</caption>
+      <thead><tr><th>#</th><th>{{ standings.unit }}</th><th class="num">GP</th><th class="num">W</th><th class="num">L</th><th class="num">PF</th><th class="num">PA</th><th class="num">+/−</th></tr></thead>
+      <tbody data-rows="win_loss">
+        {% for r in standings.win_loss %}
+        <tr class="{% if r.rank == 1 %}top-1{% endif %}"><td><span class="rank" aria-label="Rank {{ r.rank }}">{{ r.rank }}</span></td><th scope="row">{{ r.name }}</th>
+          <td class="num">{{ r.played }}</td><td class="num">{{ r.wins }}</td><td class="num">{{ r.losses }}</td><td class="num">{{ r.points_for }}</td><td class="num">{{ r.points_against }}</td><td class="num">{% if r.diff > 0 %}+{% endif %}{{ r.diff }}</td></tr>
+        {% empty %}<tr><td colspan="8" class="empty">No finalized scores yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <p class="muted"><small>Ranked by wins, then fewest losses, then point differential. Full ties share a rank. BYEs, cancelled and unplayed matches never count.</small></p>
+  </div>
+  <div id="panel-pts" role="tabpanel" aria-labelledby="tab-pts" hidden>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Total points standings</caption>
+      <thead><tr><th>#</th><th>{{ standings.unit }}</th><th class="num">GP</th><th class="num">W</th><th class="num">L</th><th class="num">{% if standings.points_mode == "winning" %}Win pts{% else %}Points{% endif %}</th><th class="num">PA</th><th class="num">+/−</th></tr></thead>
+      <tbody data-rows="points" data-mode="{{ standings.points_mode }}">
+        {% for r in standings.points %}
+        <tr class="{% if r.rank == 1 %}top-1{% endif %}"><td><span class="rank" aria-label="Rank {{ r.rank }}">{{ r.rank }}</span></td><th scope="row">{{ r.name }}</th>
+          <td class="num">{{ r.played }}</td><td class="num">{{ r.wins }}</td><td class="num">{{ r.losses }}</td><td class="num">{% if standings.points_mode == "winning" %}{{ r.winning_points }}{% else %}{{ r.points_for }}{% endif %}</td><td class="num">{{ r.points_against }}</td><td class="num">{% if r.diff > 0 %}+{% endif %}{{ r.diff }}</td></tr>
+        {% empty %}<tr><td colspan="8" class="empty">No finalized scores yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <p class="muted"><small>Counting: {{ standings.points_label }} (proposed default, pending director confirmation). Ties broken by wins, then differential.</small></p>
+  </div>
+  <p class="muted"><small>{{ standings.games_counted }} game(s) counted · Last updated <span data-live-updated>{{ standings.updated }}</span></small></p>
+</div>

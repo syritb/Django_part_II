@@ -1,0 +1,27 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}{{ competition.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ competition.get_kind_display }} · {{ competition.get_skill_display }}</p>
+    <h1>{{ competition.name }}</h1>
+    <div class="meta"><span>{% badge competition.state competition.get_state_display %}</span>
+      <span>{% icon "users" %}{{ competition.get_division_display }}{% if competition.gender_division %} · {{ competition.get_gender_division_display }}{% endif %}</span>
+      <span>{% icon "calendar" %}{{ competition.start_date|date:"M j, Y" }}</span><span>{% icon "court" %}{{ competition.venue }}</span></div></div>
+  <div class="actions">
+    {% if competition.public_board %}<a class="btn btn-ghost btn-sm" href="{% url 'competitions:board' competition.public_slug %}" target="_blank" rel="noopener">{% icon "eye" %} Spectator board</a>{% endif %}
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Competition sections">
+  {% for key, label, ic in tabs %}
+  <a href="?tab={{ key }}{% if session %}&week={{ session.week_number }}{% endif %}" {% if key == tab %}aria-current="page"{% endif %}>{% icon ic %} {{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% if tab == "overview" %}{% include "competitions/tabs/overview.html" %}
+{% elif tab == "roster" %}{% include "competitions/tabs/roster.html" %}
+{% elif tab == "schedule" %}{% include "competitions/tabs/schedule.html" %}
+{% elif tab == "scores" %}{% include "competitions/tabs/scores.html" %}
+{% elif tab == "leaderboards" %}{% include "competitions/tabs/leaderboards.html" %}
+{% elif tab == "settings" %}{% include "competitions/tabs/settings.html" %}{% endif %}
+{% endblock %}

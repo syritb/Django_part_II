@@ -1,0 +1,35 @@
+{% extends "base_public.html" %}
+{% load courtflow %}
+{% block title %}Pickleball leagues & tournaments{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow">Waco Pickleball League</p>
+    <h1>Schedules that <mark>just work</mark>. More time on the court.</h1>
+    <p class="lead">Fair doubles and scramble schedules, live scores and leaderboards — for directors, players and fans.</p>
+    <div class="card" style="max-width:460px">
+      <form method="get" action="{% url 'competitions:join' %}">
+        <label for="id_code">Have an invite code?</label>
+        <div class="inline-fields">
+          <div class="field">{{ join_form.code }}</div>
+          <button class="btn btn-lime" type="submit">{% icon "ticket" %} Join with Code</button>
+        </div>
+      </form>
+      <hr>
+      <div class="actions">
+        <a class="btn" href="{% url 'accounts:login' %}">{% icon "user" %} Sign In</a>
+        <a class="btn btn-ghost" href="{% url 'accounts:signup' %}">Create account</a>
+      </div>
+    </div>
+  </div>
+  <div class="hero-art" role="img" aria-label="Illustration of a pickleball court with a bouncing ball">
+    <div class="court-lines"></div><div class="ball"></div>
+  </div>
+</section>
+<section class="feature-list" aria-label="Features">
+  <div class="feature"><span class="icon-bubble">{% icon "calendar" %}</span><div><h3>Conflict-free schedules</h3><p>No double-booked players or courts, fair BYEs, and clear warnings when a plan can't fit.</p></div></div>
+  <div class="feature"><span class="icon-bubble">{% icon "users" %}</span><div><h3>Doubles &amp; scramble</h3><p>Mixed, men's and women's divisions with fixed partners or rotating partners.</p></div></div>
+  <div class="feature"><span class="icon-bubble lime">{% icon "trophy" %}</span><div><h3>Live leaderboards</h3><p>Win/Loss and Total Points standings update automatically as scores come in.</p></div></div>
+  <div class="feature"><span class="icon-bubble">{% icon "shield" %}</span><div><h3>Private by default</h3><p>Contact details stay with admins. Spectators see schedules and scores only.</p></div></div>
+</section>
+{% endblock %}

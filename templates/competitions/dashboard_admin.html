@@ -1,0 +1,52 @@
+{% extends "base_app.html" %}
+{% load courtflow %}
+{% block title %}Director dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">Director dashboard</p><h1>Hi {{ user.profile.display_name|default:user.username }} 👋</h1>
+    <p>{% now "l, F j" %} · Here's what's happening on the courts.</p></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'competitions:wizard' %}?reset=1">{% icon "plus" %} Create Competition</a>
+    <a class="btn btn-lime" href="{% url 'competitions:assistant' %}">{% icon "sparkles" %} Create with Assistant</a>
+    {% if next_to_schedule %}<a class="btn btn-ghost" href="{% url 'competitions:detail' next_to_schedule.pk %}?tab=schedule">{% icon "calendar" %} Generate Schedule</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:1.25rem">
+  <div class="card stat"><span class="icon-bubble">{% icon "trophy" %}</span><div><div class="value">{{ stats.active }}</div><div class="label">Active competitions</div></div></div>
+  <div class="card stat"><span class="icon-bubble">{% icon "users" %}</span><div><div class="value">{{ stats.players }}</div><div class="label">Registered players</div></div></div>
+  <div class="card stat"><span class="icon-bubble lime">{% icon "activity" %}</span><div><div class="value">{{ stats.matches_today }}</div><div class="label">Matches today</div></div></div>
+  <div class="card stat"><span class="icon-bubble">{% icon "court" %}</span><div><div class="value">{{ stats.courts_today }}</div><div class="label">Courts available today</div></div></div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card" aria-labelledby="upcoming-h">
+    <div class="card-head"><h2 id="upcoming-h">{% icon "clock" %} Upcoming matches</h2>
+      <a class="chip" href="?{% if not mine %}mine=1{% endif %}" aria-pressed="{{ mine|yesno:'true,false' }}">{% icon "court" %} {% if mine %}Showing my courts{% else %}All courts{% endif %}</a></div>
+    {% for m in upcoming %}
+      <div class="match-card" style="min-height:0;margin-bottom:.5rem">
+        <div class="foot"><strong>{{ m.start|time:"g:i A" }} · {{ m.court.name }}</strong>{% badge m.status m.get_status_display %}</div>
+        <div class="side">{{ m.side1_name }} <span class="vs">VS</span> {{ m.side2_name }}</div>
+        <small><a href="{% url 'competitions:detail' m.competition.pk %}?tab=scores">{{ m.competition.name }}</a></small>
+      </div>
+    {% empty %}
+      {% if mine %}{% include "partials/empty.html" with icon_name="court" title="No matches on your courts" text="Court assignments are set per week in a competition's Settings tab." %}
+      {% else %}{% include "partials/empty.html" with icon_name="calendar" title="No upcoming matches" text="Generate and publish a schedule to see matches here." %}{% endif %}
+    {% endfor %}
+  </section>
+
+  <section class="card" aria-labelledby="comps-h">
+    <div class="card-head"><h2 id="comps-h">{% icon "trophy" %} Active competitions</h2></div>
+    {% for c in competitions %}
+      <a class="card comp-card" href="{% url 'competitions:detail' c.pk %}" style="margin-bottom:.75rem;box-shadow:none">
+        <div class="card-head" style="margin-bottom:.25rem"><h3>{{ c.name }}</h3>{% badge c.state c.get_state_display %}</div>
+        <div class="meta"><span>{% icon "calendar" %}{{ c.start_date|date:"M j" }}</span><span>{% icon "users" %}{{ c.players }} players</span><span>{{ c.get_kind_display }} · {{ c.get_skill_display }}</span></div>
+      </a>
+    {% empty %}
+      {% include "partials/empty.html" with icon_name="plus" title="No competitions yet" text="Create your first league or tournament to get started." %}
+      <p style="text-align:center"><a class="btn" href="{% url 'competitions:wizard' %}?reset=1">{% icon "plus" %} Create Competition</a></p>
+    {% endfor %}
+    {% if past %}<hr><h3>Past</h3>{% for c in past %}<p><a href="{% url 'competitions:detail' c.pk %}">{{ c.name }}</a> {% badge c.state c.get_state_display %}</p>{% endfor %}{% endif %}
+  </section>
+</div>
+{% endblock %}

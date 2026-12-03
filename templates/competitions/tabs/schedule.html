@@ -1,0 +1,92 @@
+{% load courtflow %}
+{% if not session %}
+  <div class="card">{% include "partials/empty.html" with icon_name="calendar" title="No weeks yet" text="Weeks are created by the wizard. Add more in Settings." %}</div>
+{% else %}
+<nav class="week-pills" aria-label="Weeks">
+  {% for s in sessions %}<a href="?tab=schedule&week={{ s.week_number }}" {% if s.pk == session.pk %}aria-current="page"{% endif %}>Week {{ s.week_number }} · {{ s.date|date:"M j" }}</a>{% endfor %}
+</nav>
+
+{% if admin %}
+  {% if total_drafts %}
+  <div class="card" style="border-color:#E5B85C;background:#FFFCF2">
+    <div class="card-head"><h2>{% icon "pencil" %} {{ total_drafts }} draft match{{ total_drafts|pluralize:"es" }} ready for review</h2>
+      <form method="post" action="{% url 'competitions:publish' competition.pk %}" data-confirm="Publish the draft schedule? Players will be notified and see their courts." data-confirm-button="Publish">{% csrf_token %}
+        <input type="hidden" name="version" value="{{ competition.schedule_version }}"><input type="hidden" name="week" value="{{ session.week_number }}">
+        <button class="btn btn-lime" type="submit">{% icon "send" %} Publish schedule</button></form></div>
+    <p class="muted" style="margin:0">Dashed cards are drafts. Played, in-progress and pinned matches never move. Publishing replaces only future unplayed matches.</p>
+  </div>
+  {% endif %}
+
+  {% for c in conflicts %}{% if forloop.first %}<div class="alert alert-error" role="alert">{% icon "alert" %}<div><strong>The published schedule needs repair:</strong><ul>{% endif %}<li>{{ c }}</li>{% if forloop.last %}</ul>Replace the player on the Roster tab, or regenerate this week (played matches are kept).</div></div>{% endif %}{% endfor %}
+
+  <div class="grid grid-2" style="margin:1.25rem 0">
+    <section class="card">
+      <div class="card-head"><h2>{% icon "calendar" %} Week {{ session.week_number }}</h2>
+        <a class="btn btn-ghost btn-sm" href="{% url 'competitions:edit_session' competition.pk session.pk %}">{% icon "edit" %} Edit week</a></div>
+      <dl class="kv">
+        <dt>Date</dt><dd>{{ session.date|date:"l, M j" }} · {{ session.start_time|time:"g:i A" }}–{{ session.end_time|time:"g:i A" }}</dd>
+        <dt>Slots</dt><dd>{{ session.slots }} × {{ session.slot_minutes }} min (incl. changeover)</dd>
+        <dt>Target</dt><dd>{{ target }} games per {% if competition.is_fixed %}team{% else %}player{% endif %}{% if competition.is_scramble and competition.auto_scramble_target %} <small class="muted">(automatic: players − 1)</small>{% endif %}</dd>      </dl>
+      <hr>
+      {% include "partials/feasibility.html" with report=feasibility %}
+      <div class="actions" style="margin-top:1rem">
+        {% if published_exists %}
+          <a class="btn" href="{% url 'competitions:generate' competition.pk session.pk %}">{% icon "refresh" %} Regenerate / repair week</a>
+        {% else %}
+          <form method="post" action="{% url 'competitions:generate' competition.pk session.pk %}" class="inline-fields">{% csrf_token %}
+            <div class="field" style="max-width:120px"><label for="seed">Seed</label><input id="seed" type="number" name="seed" min="1" value="{{ diag.seed|default:competition.seed }}"></div>
+            <button class="btn" type="submit" {% if not feasibility.ok %}aria-describedby="feas-note"{% endif %}>{% icon "sparkles" %} Generate draft</button>
+          </form>
+        {% endif %}
+        {% if has_drafts %}
+          <form method="post" action="{% url 'competitions:discard' competition.pk session.pk %}" data-confirm="Discard this week's draft? The published schedule is unchanged." data-confirm-button="Discard">{% csrf_token %}<button class="btn btn-ghost" type="submit">{% icon "trash" %} Discard draft</button></form>
+        {% endif %}
+      </div>
+      {% if not feasibility.ok %}<p id="feas-note" class="muted"><small>The generator will refuse and explain rather than produce a misleading schedule.</small></p>{% endif %}
+    </section>
+    <section class="card">
+      <h2>{% icon "info" %} Last generation</h2>
+      {% if diag %}
+        <p>{% if diag.ok %}{% badge "final" "All targets met" %}{% else %}{% badge "draft" "Needs attention" %}{% endif %} <small class="muted">seed {{ diag.seed }}</small></p>
+        {% if diag.diagnostics %}<ul>{% for d in diag.diagnostics %}<li>{{ d }}</li>{% endfor %}</ul>{% else %}<p class="muted">No issues: no unmet targets, no repeats.</p>{% endif %}
+      {% else %}<p class="muted">Not generated yet.</p>{% endif %}
+      <hr>
+      <h3>{% icon "court" %} Courts this week</h3>
+      <div class="actions">{% for c in all_courts %}
+        <form method="post" action="{% url 'competitions:toggle_court' competition.pk session.pk c.pk %}" {% if c.id not in closed_ids %}data-confirm="Close {{ c.name }} for week {{ session.week_number }}? Matches on it will need repair." data-confirm-button="Close court"{% endif %}>{% csrf_token %}
+          <button class="chip" type="submit" aria-pressed="{% if c.id in closed_ids %}true{% else %}false{% endif %}">{% if c.id in closed_ids %}{% icon "x" %} {{ c.name }} (closed){% else %}{% icon "check" %} {{ c.name }}{% endif %}</button></form>
+      {% endfor %}</div>
+      <p class="muted"><small>Click a court to close or reopen it for this week only.</small></p>
+    </section>
+  </div>
+{% endif %}
+
+<section class="card">
+  <div class="card-head"><h2>{% icon "grid" %} {% if has_drafts %}Draft preview{% else %}Court board{% endif %}</h2>
+    <span class="muted">{{ grid.match_count }} match{{ grid.match_count|pluralize:"es" }}</span></div>
+  {% if grid.match_count %}
+    <div class="court-grid desktop-only" style="grid-template-columns: 92px repeat({{ grid.courts|length }}, minmax(160px, 1fr))">
+      <div></div>
+      {% for c in grid.courts %}<div class="hdr{% if c.id in grid.closed %} closed{% endif %}">{{ c.name }}{% if c.id in grid.closed %} · closed{% endif %}</div>{% endfor %}
+      {% for row in grid.rows %}
+        <div class="time">Round {{ row.round }}<small>{{ row.start|time:"g:i A" }}</small></div>
+        {% for m in row.cells %}{% if m %}{% include "partials/match_card.html" with show_court=False %}{% else %}<div class="empty-cell">Open</div>{% endif %}{% endfor %}
+        {% if row.byes %}<div class="bye-row">{% icon "clock" %} BYE (idle, no points): {{ row.byes|join:", " }}</div>{% endif %}
+      {% endfor %}
+    </div>
+    <div class="agenda">
+      {% for row in grid.rows %}<div class="agenda-round">
+        <h4>Round {{ row.round }} <small class="muted">· {{ row.start|time:"g:i A" }}</small></h4>
+        {% for m in row.cells %}{% if m %}{% include "partials/match_card.html" with show_court=True %}{% endif %}{% endfor %}
+        {% if row.byes %}<p class="muted"><small>BYE: {{ row.byes|join:", " }}</small></p>{% endif %}
+      </div>{% endfor %}
+    </div>
+    <hr>
+    <h3>Games per {% if competition.is_fixed %}team{% else %}player{% endif %}</h3>
+    <div class="actions">{% for name, n in grid.games %}<span class="chip">{{ name }} <strong>{{ n }}</strong></span>{% endfor %}</div>
+  {% else %}
+    {% if admin %}{% include "partials/empty.html" with icon_name="sparkles" title="No schedule for this week yet" text="Check feasibility above, then Generate a draft to preview it here." %}
+    {% else %}{% include "partials/empty.html" with icon_name="calendar" title="Schedule not published yet" text="You'll be notified when your courts are ready." %}{% endif %}
+  {% endif %}
+</section>
+{% endif %}

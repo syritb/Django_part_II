@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load courtflow %}
+{% block body %}
+<header class="public-header">
+  <a class="brand" href="{% url 'landing' %}"><span class="icon-bubble lime">{% icon "ball" %}</span>{{ APP_NAME }}</a>
+  <div class="actions">
+    {% if user.is_authenticated %}
+      <a class="btn btn-ghost btn-sm" href="{% url 'competitions:dashboard' %}">Dashboard</a>
+    {% else %}
+      <a class="btn btn-ghost btn-sm" href="{% url 'accounts:login' %}">Sign in</a>
+    {% endif %}
+  </div>
+</header>
+<main id="main" class="public-main">{% block content %}{% endblock %}</main>
+{% endblock %}

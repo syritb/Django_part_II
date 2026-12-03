@@ -1,0 +1,25 @@
+{% extends "base_public.html" %}{% load courtflow %}
+{% block title %}{{ competition.name }} · Live{% endblock %}
+{% block content %}
+<div data-live-url="{% url 'competitions:board_json' competition.public_slug %}" data-poll-seconds="{{ POLL_SECONDS }}">
+  <div class="page-head">
+    <div><p class="eyebrow">Spectator board · read only</p><h1>{{ competition.name }}</h1>
+      <div class="meta"><span>{% badge competition.state competition.get_state_display %}</span>{% if session %}<span>{% icon "calendar" %}Week {{ session.week_number }} · {{ session.date|date:"D M j" }}</span>{% endif %}<span>{% icon "court" %}{{ competition.venue }}</span></div></div>
+    <span class="live-status" data-live-status aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span>Live</span></span>
+  </div>
+  <section class="card">
+    <h2>{% icon "court" %} Court board</h2>
+    <div data-board>
+      {% regroup matches by round as rounds %}
+      {% for r in rounds %}<div class="agenda-round" style="display:block"><h4>Round {{ r.grouper }} <small>· {{ r.list.0.time }}</small></h4>
+        <div class="grid grid-3">{% for m in r.list %}<div class="match-card"><div class="foot"><strong>{{ m.court }}</strong><span class="badge badge-{{ m.status }}">{{ m.status_label }}</span></div>
+          <div class="side">{{ m.side1 }}</div><div class="vs">VS</div><div class="side">{{ m.side2 }}</div>{% if m.score %}<div class="score">{{ m.score }}</div>{% endif %}</div>{% endfor %}</div></div>
+      {% empty %}<div class="empty"><h3>No published matches yet</h3><p>Check back soon.</p></div>{% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <h2>{% icon "trophy" %} Leaderboards</h2>
+    {% include "partials/leaderboard_static.html" %}
+  </section>
+</div>
+{% endblock %}

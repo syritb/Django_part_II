@@ -1,0 +1,5 @@
+{% load courtflow %}
+<section class="card">
+  {% url 'competitions:standings_json' competition.pk as live_url %}
+  {% include "partials/leaderboard.html" with live_url=live_url %}
+</section>

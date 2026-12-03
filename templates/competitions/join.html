@@ -1,0 +1,14 @@
+{% extends user.is_authenticated|yesno:"base_app.html,base_public.html" %}{% load courtflow %}
+{% block title %}Join with code{% endblock %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:1rem auto">
+  <span class="icon-bubble lime">{% icon "ticket" %}</span>
+  <h1 style="margin-top:.75rem">Join with a code</h1>
+  <p class="muted">Paste the code or link your director shared.</p>
+  {% if error %}<div class="alert alert-error" role="alert">{% icon "alert" %}<span>{{ error }}</span></div>{% endif %}
+  <form method="post" action="{% url 'competitions:join' %}" novalidate>{% csrf_token %}
+    {% include "partials/form.html" %}
+    <button class="btn btn-block" type="submit">Continue {% icon "arrow-right" %}</button>
+  </form>
+</div>
+{% endblock %}

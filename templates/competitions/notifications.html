@@ -1,0 +1,12 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Notifications</h1></div>
+  {% if items %}<form method="post">{% csrf_token %}<button class="btn btn-ghost" type="submit">{% icon "check" %} Mark all read</button></form>{% endif %}</div>
+<div class="card">
+  <ul class="audit">
+  {% for n in items %}<li>{% if not n.is_read %}<span class="badge">{% icon "dot" %}New</span> {% endif %}{% if n.url %}<a href="{{ n.url }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %} <small class="muted">· {{ n.created_at|timesince }} ago</small></li>
+  {% empty %}{% include "partials/empty.html" with icon_name="bell" title="You're all caught up" text="Schedule changes and score corrections will show up here." %}{% endfor %}
+  </ul>
+</div>
+{% endblock %}

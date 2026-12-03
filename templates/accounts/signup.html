@@ -1,0 +1,15 @@
+{% extends "base_public.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px;margin:2rem auto">
+  <h1>Create your account</h1>
+  <p class="muted">Your email and phone stay private — only competition admins can see them.</p>
+  <form method="post" novalidate>{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "partials/form.html" %}
+    <button class="btn btn-block" type="submit">Create account</button>
+  </form>
+  <hr>
+  <p class="muted">Already have one? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+</div>
+{% endblock %}

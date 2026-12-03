@@ -1,0 +1,20 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+  <p class="eyebrow">{{ competition.name }}</p>
+  <h1>{{ title }}</h1>
+  <p>{{ body }}</p>
+  {% if affected %}
+    <h3>Affected future matches</h3>
+    <ul>{% for m in affected %}<li>{{ m.start|date:"D M j, g:i A" }} · {{ m.court.name }} · Round {{ m.round_label }}</li>{% endfor %}</ul>
+  {% endif %}
+  <form method="post">{% csrf_token %}
+    {% if need_reason %}<div class="field"><label for="reason">Reason (kept in the audit log)</label><input id="reason" type="text" name="reason" required maxlength="200"></div>{% endif %}
+    <div class="actions">
+      <button class="btn {% if danger %}btn-danger{% endif %}" type="submit">{{ button }}</button>
+      <a class="btn btn-ghost" href="{% url 'competitions:detail' competition.pk %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% load courtflow %}
+<div class="grid grid-2">
+  <section class="card">
+    <h2>{% icon "settings" %} Rules &amp; details</h2>
+    <form method="post" action="{% url 'competitions:update_settings' competition.pk %}" novalidate>{% csrf_token %}
+      {% include "partials/form.html" with form=settings_form %}
+      <p class="muted"><small>Changing courts, targets, repeats or players changes feasibility. Published weeks are only rebuilt when you confirm a regenerate.</small></p>
+      <button class="btn" type="submit">Save settings</button>
+    </form>
+  </section>
+  <div class="stack">
+    <section class="card">
+      <h2>{% icon "calendar" %} Weeks</h2>
+      <div class="table-wrap"><table><thead><tr><th>Week</th><th>Date</th><th>Time</th><th class="num">Target</th><th></th></tr></thead><tbody>
+        {% for s in sessions %}<tr><td>{{ s.week_number }}</td><td>{{ s.date|date:"M j" }}</td><td>{{ s.start_time|time:"g:i A" }}–{{ s.end_time|time:"g:i A" }}</td><td class="num">{% if competition.is_scramble and competition.auto_scramble_target %}Auto{% else %}{{ s.game_target }}{% endif %}</td>
+          <td><a class="btn btn-ghost btn-sm" href="{% url 'competitions:edit_session' competition.pk s.pk %}">Edit</a></td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>{% icon "court" %} Courts</h2>
+      <div class="actions" style="margin-bottom:1rem">{% for c in courts %}
+        <form method="post" action="{% url 'competitions:toggle_court_active' competition.pk c.pk %}">{% csrf_token %}<button class="chip" type="submit" aria-pressed="{{ c.is_active|yesno:'true,false' }}">{% if c.is_active %}{% icon "check" %}{% else %}{% icon "x" %}{% endif %} {{ c.name }}{% if not c.is_active %} (off){% endif %}</button></form>
+      {% endfor %}</div>
+      <form method="post" action="{% url 'competitions:add_court' competition.pk %}" class="inline-fields">{% csrf_token %}
+        <div class="field"><label for="id_name">New court name</label>{{ court_form.name }}</div><button class="btn btn-sm" type="submit">{% icon "plus" %} Add court</button></form>
+    </section>
+    <section class="card">
+      <h2>{% icon "shield" %} Court assignments</h2>
+      <p class="muted"><small>Optional: filters an admin's dashboard to their courts. It does <strong>not</strong> reduce their rights.</small></p>
+      <form method="post" action="{% url 'competitions:assign_court_admin' competition.pk %}" class="inline-fields">{% csrf_token %}
+        <div class="field"><label for="as-week">Week</label><select id="as-week" name="session">{% for s in sessions %}<option value="{{ s.pk }}">Week {{ s.week_number }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="as-court">Court</label><select id="as-court" name="court">{% for c in courts %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="as-admin">Admin</label><select id="as-admin" name="admin">{% for a in admins %}<option value="{{ a.pk }}">{{ a.username }}</option>{% endfor %}</select></div>
+        <button class="btn btn-sm" type="submit">Assign</button></form>
+      <ul class="audit" style="margin-top:.75rem">{% for a in assignments %}<li>Week {{ a.session.week_number }} · {{ a.court.name }} → {{ a.admin.username }}</li>{% empty %}<li class="muted">No assignments.</li>{% endfor %}</ul>
+    </section>
+    <section class="card">
+      <h2>{% icon "flag" %} Lifecycle</h2>
+      <p>Current state: {% badge competition.state competition.get_state_display %}</p>
+      <div class="actions">
+        {% if competition.state == "completed" %}<a class="btn btn-ghost" href="{% url 'competitions:change_state' competition.pk 'reopen' %}">{% icon "refresh" %} Reopen</a>
+        {% elif competition.state != "cancelled" %}
+          <a class="btn" href="{% url 'competitions:change_state' competition.pk 'complete' %}">{% icon "flag" %} Complete &amp; freeze standings</a>
+          <a class="btn btn-danger" href="{% url 'competitions:change_state' competition.pk 'cancel' %}">{% icon "x" %} Cancel competition</a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+<section class="card" style="margin-top:1.25rem">
+  <h2>{% icon "list" %} Audit trail</h2>
+  <div class="table-wrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></thead><tbody>
+  {% for e in audit %}<tr><td><small>{{ e.created_at|date:"M j, g:i A" }}</small></td><td>{{ e.actor.username|default:"system" }}</td><td><code>{{ e.action }}</code></td><td><small class="mono">{{ e.detail|truncatechars:140 }}</small></td></tr>
+  {% empty %}<tr><td colspan="4" class="muted">Nothing logged yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>

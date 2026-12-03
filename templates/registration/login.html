@@ -1,0 +1,16 @@
+{% extends "base_public.html" %}
+{% load courtflow %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="card" style="max-width:440px;margin:2rem auto">
+  <h1>Welcome back</h1>
+  <p class="muted">Sign in to see your courts, scores and standings.</p>
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "partials/form.html" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-block" type="submit">Sign in</button>
+  </form>
+  <hr>
+  <p class="muted">New here? <a href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></p>
+</div>
+{% endblock %}

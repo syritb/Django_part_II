@@ -1,0 +1,46 @@
+{% load courtflow %}
+<div class="grid grid-4" style="margin-bottom:1.25rem">
+  <div class="card stat"><span class="icon-bubble">{% icon "users" %}</span><div><div class="value">{{ player_count }}</div><div class="label">Players{% if competition.capacity %} / {{ competition.capacity }}{% endif %}</div></div></div>
+  {% if competition.is_fixed %}<div class="card stat"><span class="icon-bubble">{% icon "users" %}</span><div><div class="value">{{ team_count }}</div><div class="label">Teams</div></div></div>{% endif %}
+  <div class="card stat"><span class="icon-bubble lime">{% icon "activity" %}</span><div><div class="value">{{ match_played }}/{{ match_total }}</div><div class="label">Matches played</div></div></div>
+  <div class="card stat"><span class="icon-bubble">{% icon "calendar" %}</span><div><div class="value">{{ sessions|length }}</div><div class="label">Week{{ sessions|length|pluralize }}</div></div></div>
+</div>
+
+{% if reg %}
+<section class="card next-match">
+  <h2>{% icon "clock" %} Your next match</h2>
+  {% if my_next %}
+    <div class="big">{{ my_next.match.court.name }}</div>
+    <p style="font-weight:700">{{ my_next.match.start|date:"D, M j" }} · {{ my_next.match.start|time:"g:i A" }} · Round {{ my_next.match.round_label }}</p>
+    <dl class="kv">{% if my_next.partner %}<dt>Partner</dt><dd>{{ my_next.partner }}</dd>{% endif %}<dt>Opponents</dt><dd>{{ my_next.opponents }}</dd></dl>
+  {% else %}<p>No upcoming matches yet — you'll see your court here once the schedule is published.</p>{% endif %}
+</section>
+<section class="card">
+  <h3>Need to drop out?</h3>
+  <form method="post" action="{% url 'competitions:withdraw_me' competition.pk %}" data-confirm="Withdraw from {{ competition.name }}? The director will be notified." data-confirm-button="Withdraw">{% csrf_token %}
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> <span>I understand I'll be removed from future matches.</span></label>
+    <button class="btn btn-ghost btn-sm" type="submit">{% icon "logout" %} Withdraw</button>
+  </form>
+</section>
+{% endif %}
+
+{% if admin %}
+<div class="grid grid-2" style="margin-top:1.25rem">
+  <section class="card"><div class="card-head"><h2>{% icon "activity" %} Week-by-week feasibility</h2><a class="btn btn-sm" href="?tab=schedule">Go to schedule</a></div>
+    {% if draft_count %}<div class="alert alert-warning">{% icon "pencil" %}<span>{{ draft_count }} draft match{{ draft_count|pluralize:"es" }} waiting to be reviewed and published.</span></div>{% endif %}
+    {% for w in week_feasibility %}
+      <h3 style="margin-top:1rem">Week {{ w.session.week_number }} · {{ w.session.date|date:"D M j" }}</h3>
+      {% include "partials/feasibility.html" with report=w.report %}
+    {% empty %}{% include "partials/empty.html" with icon_name="calendar" title="No weeks configured" %}{% endfor %}
+  </section>
+  <section class="card"><h2>{% icon "link" %} Share</h2>
+    {% if competition.public_board %}
+      <p class="muted">Read-only spectator board (no contact details):</p>
+      <div class="code-box"><code>{{ board_url }}</code><button class="btn btn-ghost btn-sm" type="button" data-copy="{{ board_url }}">{% icon "copy" %} Copy</button></div>
+    {% else %}<p class="muted">Spectator board is off (Settings).</p>{% endif %}
+    <p style="margin-top:1rem"><a href="?tab=roster">{% icon "ticket" %} Create an invite code on the Roster tab</a></p>
+    <hr><h3>Recent activity</h3>
+    <ul class="audit">{% for e in recent %}<li><strong>{{ e.action }}</strong> · {{ e.actor.username|default:"system" }} <small class="muted">· {{ e.created_at|timesince }} ago</small></li>{% empty %}<li class="muted">No activity yet.</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endif %}

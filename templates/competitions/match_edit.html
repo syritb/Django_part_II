@@ -1,0 +1,13 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}Edit match{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+  <p class="eyebrow">{{ competition.name }} · Week {{ match.session.week_number }}</p>
+  <h1>Edit match</h1>
+  <p class="muted">Changes are checked with the same rules as automatic generation: no double-booked players or courts, eligible teams, and your repeat settings.</p>
+  <form method="post" novalidate>{% csrf_token %}{% include "partials/form.html" %}
+    <div class="actions"><button class="btn" type="submit">Save match</button>
+      <a class="btn btn-ghost" href="{% url 'competitions:detail' competition.pk %}?tab=schedule&week={{ match.session.week_number }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

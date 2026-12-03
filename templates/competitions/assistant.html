@@ -1,0 +1,32 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}Create with Assistant{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Create with Assistant</p><h1>Describe it in plain English</h1>
+  <p>This is a <strong>guided parser</strong> (rule-based, no AI model connected). It fills in the wizard for you to review — it never creates or publishes on its own.</p></div></div>
+<div class="grid grid-2">
+  <section class="card">
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "partials/form.html" %}
+      <button class="btn" type="submit">{% icon "sparkles" %} Read my description</button>
+    </form>
+    <hr>
+    <p class="muted"><small>Try: “Mixed doubles league, 6 weeks, Wednesdays 6:30 pm, 4 courts, 6 games, intermediate” or
+      “Men's advanced scramble tournament 12/13 at 9am, 6 courts, 5 games, 90 minute session, 15 minute slots”.</small></p>
+  </section>
+  <section class="card" aria-live="polite">
+    {% if parsed %}
+      <h2>{% icon "list" %} Here's what I understood</h2>
+      <dl class="kv">{% for label, value in summary %}<dt>{{ label }}</dt><dd>{{ value|linebreaksbr }}</dd>{% endfor %}</dl>
+      {% for n in parsed.notes %}<div class="alert alert-info" style="margin-top:1rem">{% icon "info" %}<span>{{ n }}</span></div>{% endfor %}
+      {% if parsed.missing %}
+        <div class="alert alert-warning" style="margin-top:1rem">{% icon "alert" %}<div>Still needed — you'll fill these in the wizard:<ul>{% for q in parsed.missing %}<li>{{ q }}</li>{% endfor %}</ul></div></div>
+      {% endif %}
+      <form method="post" style="margin-top:1rem">{% csrf_token %}
+        <button class="btn btn-lime" type="submit" name="action" value="apply">{% icon "arrow-right" %} Review in the wizard</button>
+      </form>
+    {% else %}
+      {% include "partials/empty.html" with icon_name="sparkles" title="Your editable summary appears here" text="Then continue to the wizard to confirm each step, preview the schedule and publish." %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

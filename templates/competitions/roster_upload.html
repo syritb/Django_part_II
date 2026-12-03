@@ -1,0 +1,52 @@
+{% extends "base_app.html" %}
+{% load courtflow %}
+{% block title %}Import players{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{{ competition.name }}</p><h1>Import players from a spreadsheet</h1>
+    <p>Columns: <strong>Name</strong> (required), Gender (M/F), Skill (blank = {{ competition.get_skill_display }}), Email (optional, private).</p></div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'competitions:roster_template' competition.pk %}" data-no-loading="1">{% icon "download" %} Excel template</a>
+    <a class="btn btn-ghost" href="{% url 'competitions:detail' competition.pk %}?tab=roster">{% icon "arrow-left" %} Back to roster</a>
+  </div>
+</div>
+
+{# Step 1: upload. enctype is required for file uploads. #}
+<section class="card">
+  <h2>1. Upload</h2>
+  <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    {% include "partials/form.html" %}
+    <button class="btn" type="submit">{% icon "eye" %} Check file</button>
+  </form>
+  <p class="muted"><small>Word documents aren't supported. Copy your list into the Excel template instead. Max 500 players, 1 MB.</small></p>
+</section>
+
+{# Step 2: preview — nothing is saved until you press Import #}
+{% if preview and preview.rows %}
+<section class="card">
+  <div class="card-head"><h2>2. Check the preview</h2>
+    <div class="actions"><span class="chip">{% icon "check" %} {{ preview.good }} ready</span>
+      {% if preview.bad %}<span class="chip">{% icon "alert" %} {{ preview.bad }} with problems (skipped)</span>{% endif %}</div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Row</th><th>Name</th><th>Gender</th><th>Skill</th><th>Email</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for p in preview.rows %}
+      <tr><td>{{ p.line }}</td><th scope="row">{{ p.name|default:"—" }}</th><td>{{ p.gender|default:"—" }}</td>
+        <td>{{ p.skill|capfirst }}</td><td>{{ p.email|default:"—" }}</td>
+        <td>{% if p.errors %}{% badge "withdrawn" "Skip" %} <small style="color:var(--danger)">{{ p.errors|join:"; " }}</small>
+            {% else %}{% badge "active" "Ready" %}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if preview.good %}
+  <form method="post" class="actions" style="margin-top:1rem">{% csrf_token %}
+    <input type="hidden" name="action" value="confirm">
+    {% if competition.is_fixed %}<label class="check"><input type="checkbox" name="auto_pair" checked> <span>Auto-pair the new players into teams</span></label>{% endif %}
+    <button class="btn btn-lime" type="submit">{% icon "check" %} Import {{ preview.good }} player{{ preview.good|pluralize }}</button>
+  </form>
+  {% else %}
+    <div class="alert alert-warning">{% icon "alert" %}<span>Nothing to import. Fix the rows above in your spreadsheet and upload it again.</span></div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

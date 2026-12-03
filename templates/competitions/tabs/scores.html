@@ -1,0 +1,38 @@
+{% load courtflow %}
+{% if not session %}<div class="card">{% include "partials/empty.html" with icon_name="edit" title="No weeks yet" %}</div>{% else %}
+<nav class="week-pills" aria-label="Weeks">
+  {% for s in sessions %}<a href="?tab=scores&week={{ s.week_number }}&show={{ show }}" {% if s.pk == session.pk %}aria-current="page"{% endif %}>Week {{ s.week_number }}</a>{% endfor %}
+</nav>
+<div class="card">
+  <div class="card-head"><h2>{% icon "edit" %} Score entry · Week {{ session.week_number }}</h2>
+    <div class="tabs" style="margin:0">
+      <a href="?tab=scores&week={{ session.week_number }}&show=open" {% if show == "open" %}aria-current="page"{% endif %}>Open</a>
+      <a href="?tab=scores&week={{ session.week_number }}&show=final" {% if show == "final" %}aria-current="page"{% endif %}>Final</a>
+      <a href="?tab=scores&week={{ session.week_number }}&show=all" {% if show == "all" %}aria-current="page"{% endif %}>All</a></div></div>
+  <p class="muted">Rules: games to {{ competition.win_score }}, win by {{ competition.win_by }}, no ties.
+    {% if competition.players_can_score %}Players may also submit their own league scores.{% else %}Admins only{% if competition.kind == "tournament" %} (tournament){% endif %}.{% endif %}</p>
+  {% for m in score_matches %}
+    <div class="match-card" style="min-height:0;margin-bottom:.75rem">
+      <div class="foot"><strong>Round {{ m.round_label }} · {{ m.court.name }} · {{ m.start|time:"g:i A" }}</strong>{% badge m.status m.get_status_display %}</div>
+      <form method="post" action="{% url 'competitions:submit_score' competition.pk m.pk %}" class="inline-fields">{% csrf_token %}
+        <input type="hidden" name="version" value="{{ m.version }}">
+        <div class="field"><label for="a{{ m.pk }}">{{ m.side1_name }}</label><input id="a{{ m.pk }}" type="number" name="score1" min="0" inputmode="numeric" value="{% if m.status == 'final' %}{{ m.score.score1 }}{% endif %}" required></div>
+        <div class="field"><label for="b{{ m.pk }}">{{ m.side2_name }}</label><input id="b{{ m.pk }}" type="number" name="score2" min="0" inputmode="numeric" value="{% if m.status == 'final' %}{{ m.score.score2 }}{% endif %}" required></div>
+        {% if m.status == "final" %}<div class="field"><label for="r{{ m.pk }}">Correction reason</label><input id="r{{ m.pk }}" type="text" name="reason" required maxlength="200"></div>{% endif %}
+        <button class="btn btn-sm" type="submit">{% if m.status == "final" %}{% icon "edit" %} Correct{% else %}{% icon "check" %} Save final{% endif %}</button>
+      </form>
+      <div class="actions">
+        {% if m.status == "scheduled" %}<form method="post" action="{% url 'competitions:start_match' competition.pk m.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">{% icon "play" %} Mark in progress</button></form>{% endif %}
+        {% if m.status == "final" %}
+          <form method="post" action="{% url 'competitions:void_score' competition.pk m.pk %}" class="inline-fields" data-confirm="Void this score? It will be removed from standings (kept in the audit log)." data-confirm-button="Void score">{% csrf_token %}
+            <div class="field"><label class="sr-only" for="v{{ m.pk }}">Reason for voiding</label><input id="v{{ m.pk }}" type="text" name="reason" placeholder="Reason for voiding" required maxlength="200"></div>
+            <button class="btn btn-ghost btn-sm" type="submit">{% icon "x" %} Void</button></form>
+          <small class="muted">Last saved {{ m.score.updated_at|timesince }} ago{% if m.score.reason %} · “{{ m.score.reason }}”{% endif %}</small>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    {% include "partials/empty.html" with icon_name="check" title="Nothing here" text="No matches in this view. Publish a schedule, or switch the filter." %}
+  {% endfor %}
+</div>
+{% endif %}

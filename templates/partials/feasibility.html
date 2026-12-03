@@ -1,0 +1,18 @@
+{% load courtflow %}
+<div class="feas{% if not report.ok %} bad{% endif %}">
+  <strong>{% if report.ok %}{% icon "check" %} Feasible{% else %}{% icon "alert" %} Not feasible as set up{% endif %}</strong>
+  <dl>
+    <div><dt>{% if report.mode == "fixed" %}Teams{% else %}Players{% endif %}</dt><dd>{{ report.entrants }}</dd></div>
+    <div><dt>Games each</dt><dd>{{ report.game_target }}</dd></div>
+    <div><dt>Total matches</dt><dd>{{ report.required_matches }}</dd></div>
+    <div><dt>Rounds (slots)</dt><dd>{{ report.min_slots_needed }} of {{ report.slots }}</dd></div>
+    <div><dt>At once</dt><dd>{{ report.concurrency }} / {{ report.courts }} courts</dd></div>
+  </dl>
+  {% if report.errors or report.warnings %}
+  <ul>
+    {% for e in report.errors %}<li><strong>{{ e }}</strong></li>{% endfor %}
+    {% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if report.options %}<p class="muted" style="margin:0">Options: {{ report.options|join:" · " }}</p>{% endif %}
+</div>

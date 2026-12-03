@@ -1,0 +1,12 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}Set up your organization{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px">
+  <h1>Set up your organization</h1>
+  <p class="muted">You'll be the Director. You can add co-admins with equal rights afterwards.</p>
+  <form method="post">{% csrf_token %}
+    <div class="field"><label for="org-name">Organization name</label><input id="org-name" type="text" name="name" value="Waco Pickleball League" required></div>
+    <button class="btn" type="submit">Create organization</button>
+  </form>
+</div>
+{% endblock %}

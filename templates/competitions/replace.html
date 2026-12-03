@@ -1,0 +1,16 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}Replace {{ old.display_name }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px">
+  <p class="eyebrow">{{ competition.name }}</p>
+  <h1>Replace {{ old.display_name }}</h1>
+  <p>The replacement takes this roster slot{% if competition.is_fixed %} (same team){% endif %} in <strong>future unplayed</strong> matches only. Completed and in-progress matches keep {{ old.display_name }} so history stays accurate.</p>
+  <h3>Matches that will change ({{ affected|length }})</h3>
+  {% if affected %}<ul>{% for m in affected %}<li>{{ m.start|date:"D M j, g:i A" }} · {{ m.court.name }} · Round {{ m.round_label }}</li>{% endfor %}</ul>
+  {% else %}<p class="muted">None — only the roster slot{% if competition.is_fixed %} and team{% endif %} changes.</p>{% endif %}
+  <form method="post" novalidate>{% csrf_token %}{% include "partials/form.html" %}
+    <div class="actions"><button class="btn" type="submit">{% icon "swap" %} Replace player</button>
+      <a class="btn btn-ghost" href="{% url 'competitions:detail' competition.pk %}?tab=roster">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

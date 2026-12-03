@@ -1,0 +1,3 @@
+{% include "partials/form_errors.html" %}
+{% for h in form.hidden_fields %}{{ h }}{% endfor %}
+{% for field in form.visible_fields %}{% include "partials/field.html" %}{% endfor %}

@@ -1,0 +1,31 @@
+# Render Blueprint: Dashboard → New → Blueprint → pick this repo.
+# Creates a managed PostgreSQL database and the web service.
+databases:
+  - name: courtflow-db
+    plan: free            # NOTE: Free Render Postgres expires 30 days after creation. Use a paid plan for real use.
+    databaseName: courtflow
+    user: courtflow
+
+services:
+  - type: web
+    name: courtflow
+    runtime: python
+    plan: free            # Free instances sleep after 15 idle minutes (first request then takes ~1 min).
+    buildCommand: "./build.sh"
+    # On a PAID plan, move migrations here and remove them from build.sh:
+    # preDeployCommand: "python manage.py migrate --noinput"
+    startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60"
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: courtflow-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_NAME
+        value: "CourtFlow"

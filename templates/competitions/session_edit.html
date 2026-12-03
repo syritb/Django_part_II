@@ -1,0 +1,16 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}Edit week {{ session.week_number }}{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <p class="eyebrow">{{ competition.name }}</p>
+    <h1>Edit week {{ session.week_number }}</h1>
+    <form method="post" novalidate>{% csrf_token %}{% include "partials/form.html" %}
+      <div class="actions"><button class="btn" type="submit">Save week</button>
+        <a class="btn btn-ghost" href="{% url 'competitions:detail' competition.pk %}?tab=schedule&week={{ session.week_number }}">Cancel</a></div>
+    </form>
+  </div>
+  <div class="card"><h2>{% icon "activity" %} Current feasibility</h2>{% include "partials/feasibility.html" with report=feasibility %}
+    <p class="muted"><small>After saving, regenerate the week to apply changes. Published matches are only replaced when you publish the new draft.</small></p></div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% load courtflow %}
+<div class="match-card{% if m.status == 'draft' %} draft{% endif %}{% if m.is_locked %} locked{% endif %}{% if my_match_ids|contains:m.pk %} mine{% endif %}">
+  <div class="foot">
+    <small>{% if show_court %}<strong>{{ m.court.name }}</strong> · {% endif %}R{{ m.round_label }}</small>
+    {% badge m.status m.get_status_display %}
+  </div>
+  <div class="side">{{ m.side1_name }}</div>
+  <div class="vs">VS</div>
+  <div class="side">{{ m.side2_name }}</div>
+  {% if m.status == "final" and m.score %}<div class="score">{{ m.score.score1 }} – {{ m.score.score2 }}</div>{% endif %}
+  {% if admin and m.status == "draft" or admin and m.status == "scheduled" %}
+  <div class="foot">
+    <a class="btn btn-ghost btn-sm" href="{% url 'competitions:edit_match' competition.pk m.pk %}">{% icon "edit" %}Edit</a>
+    {% if m.status == "scheduled" %}
+    <form class="inline-form" method="post" action="{% url 'competitions:toggle_lock' competition.pk m.pk %}">{% csrf_token %}
+      <button class="icon-btn" type="submit" aria-label="{% if m.is_locked %}Unpin match{% else %}Pin match so regeneration won't move it{% endif %}" title="{% if m.is_locked %}Pinned{% else %}Pin{% endif %}">{% if m.is_locked %}{% icon "lock" %}{% else %}{% icon "unlock" %}{% endif %}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>

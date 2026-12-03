@@ -1,0 +1,6 @@
+{% load courtflow %}
+<div class="empty">
+  <span class="icon-bubble">{% icon icon_name|default:"ball" %}</span>
+  <h3>{{ title }}</h3>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+</div>

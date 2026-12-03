@@ -1,0 +1,12 @@
+{% extends "base_app.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Account</p><h1>Your profile</h1>
+<p>Gender and skill are used only to check which divisions you can join.</p></div></div>
+<div class="card" style="max-width:620px">
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "partials/form.html" %}
+    <button class="btn" type="submit">Save profile</button>
+  </form>
+</div>
+{% endblock %}

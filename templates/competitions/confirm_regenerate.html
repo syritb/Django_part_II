@@ -1,0 +1,20 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}Regenerate week {{ session.week_number }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px">
+  <p class="eyebrow">{{ competition.name }}</p>
+  <h1>Rebuild week {{ session.week_number }}?</h1>
+  <p>This week is already published. Regenerating creates a <strong>draft</strong> you can preview — nothing changes for players until you publish it.</p>
+  <dl class="kv" style="margin:1rem 0">
+    <dt>Kept exactly as is</dt><dd>{{ keep }} match{{ keep|pluralize:"es" }} (played, in progress, started or pinned)</dd>
+    <dt>May be reassigned</dt><dd>{{ change }} future unplayed match{{ change|pluralize:"es" }}</dd>
+  </dl>
+  {% include "partials/feasibility.html" with report=feasibility %}
+  <form method="post" style="margin-top:1rem">{% csrf_token %}
+    <div class="field" style="max-width:160px"><label for="seed">Seed</label><input id="seed" type="number" name="seed" min="1" value="{{ competition.seed }}"></div>
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> <span>I understand future matches may change after I publish.</span></label>
+    <div class="actions"><button class="btn" type="submit">{% icon "refresh" %} Create repair draft</button>
+      <a class="btn btn-ghost" href="{% url 'competitions:detail' competition.pk %}?tab=schedule&week={{ session.week_number }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

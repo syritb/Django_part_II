@@ -1,0 +1,3 @@
+{% extends "base_public.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}<div class="card" style="max-width:520px;margin:3rem auto">{% include "partials/empty.html" with icon_name="search" title="Out of bounds!" text="We couldn't find that page." %}<p style="text-align:center"><a class="btn" href="/">Go home</a></p></div>{% endblock %}

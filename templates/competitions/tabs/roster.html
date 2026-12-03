@@ -1,0 +1,104 @@
+{% load courtflow %}
+{% if new_invite %}
+<div class="card" style="border-color:var(--emerald)">
+  <h2>{% icon "ticket" %} New invite — copy it now</h2>
+  <p class="muted">For security only a fingerprint is stored, so this code and QR won't be shown again — download the QR now if you want to print it. Expires {{ new_invite.expires }}.</p>
+  <div class="invite-share">
+  <figure class="qr-box">
+    <div class="qr-code" role="img" aria-label="QR code that opens the invite link to join {{ competition.name }}">{{ new_invite.qr_svg }}</div>
+    <figcaption>Scan with a phone camera to join</figcaption>
+    <form method="post" action="{% url 'competitions:invite_qr' competition.pk %}">{% csrf_token %}
+      <input type="hidden" name="code" value="{{ new_invite.code }}">
+      <button class="btn btn-ghost btn-sm" type="submit" data-no-loading="1">{% icon "download" %} Download QR (PNG)</button>
+    </form>  
+  </figure>
+  <div>
+  <div class="code-box"><code>{{ new_invite.url }}</code><button class="btn btn-ghost btn-sm" type="button" data-copy="{{ new_invite.url }}">{% icon "copy" %} Copy link</button></div>
+  <div class="actions" style="margin-top:.75rem">
+    <span class="chip">Code: <code>{{ new_invite.code }}</code></span>
+    <button class="btn btn-ghost btn-sm" type="button" data-copy="{{ new_invite.code }}">{% icon "copy" %} Copy code</button>
+    <a class="btn btn-ghost btn-sm" href="mailto:?subject={{ competition.name|urlencode }}%20invite&body=Join%20{{ competition.name|urlencode }}%3A%20{{ new_invite.url|urlencode }}">{% icon "mail" %} Email</a>
+    <a class="btn btn-ghost btn-sm" href="sms:?&body=Join%20{{ competition.name|urlencode }}%3A%20{{ new_invite.url|urlencode }}">{% icon "message" %} Text</a>
+  </div>
+  <p class="muted"><small>Email and Text open your own mail/SMS app — CourtFlow doesn't send messages itself.</small></p>
+  </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-2" style="margin-top:1.25rem">
+<section class="card" style="grid-column:1/-1">
+  <div class="card-head"><h2>{% icon "users" %} Players</h2>
+    <form method="get" class="inline-fields" role="search">
+      <input type="hidden" name="tab" value="roster">
+      <div class="field"><label class="sr-only" for="q">Search players</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="Search name or email"></div>
+      <div class="field"><label class="sr-only" for="status">Status</label><select id="status" name="status">
+        <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+        <option value="withdrawn" {% if status == "withdrawn" %}selected{% endif %}>Withdrawn</option>
+        <option value="replaced" {% if status == "replaced" %}selected{% endif %}>Replaced</option>
+        <option value="all" {% if status == "all" %}selected{% endif %}>All</option></select></div>
+      <button class="btn btn-ghost btn-sm" type="submit" data-no-loading="1">{% icon "search" %} Filter</button>
+    </form></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>Gender</th><th>Skill</th>{% if competition.is_fixed %}<th>Team</th>{% endif %}<th>Contact <span class="sr-only">(admins only)</span></th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for row in rows %}{% with r=row.reg %}
+      <tr><th scope="row">{{ r.display_name }}{% if r.added_by_admin %} <small class="muted">(added by admin)</small>{% endif %}
+          {% if row.problem %}<div><small style="color:var(--danger)">{% icon "alert" %} {{ row.problem }}</small></div>{% endif %}</th>
+        <td>{{ r.get_gender_display|default:"—" }}</td><td>{{ r.get_skill_display }}</td>
+        {% if competition.is_fixed %}<td>{{ row.team.name|default:"—" }}</td>{% endif %}
+        <td><small>{{ r.user.email|default:r.contact_email }}{% if r.user.profile.phone %}<br>{{ r.user.profile.phone }}{% endif %}</small></td>
+        <td>{% badge r.status r.get_status_display %}</td>
+                <td><div class="actions">
+          {% if not r.user_id %}<a class="btn btn-ghost btn-sm" href="{% url 'competitions:edit_player' competition.pk r.pk %}?next={{ request.get_full_path|urlencode }}">{% icon "edit" %}Edit</a>{% endif %}
+          {% if r.is_active %}
+          <a class="btn btn-ghost btn-sm" href="{% url 'competitions:replace_player' competition.pk r.pk %}">{% icon "swap" %}Replace</a>
+          <a class="btn btn-ghost btn-sm" href="{% url 'competitions:withdraw_player' competition.pk r.pk %}">{% icon "x" %}Withdraw</a>
+          {% endif %}</div></td></tr>
+    {% endwith %}{% empty %}
+      <tr><td colspan="7">{% include "partials/empty.html" with icon_name="users" title="No players found" text="Add players below or share an invite code." %}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+
+{% if competition.is_fixed %}
+<section class="card">
+  <div class="card-head"><h2>{% icon "users" %} Teams</h2>
+    {% if unpaired %}<form method="post" action="{% url 'competitions:auto_pair' competition.pk %}">{% csrf_token %}<button class="btn btn-lime btn-sm" type="submit">{% icon "sparkles" %} Auto-pair {{ unpaired }} player{{ unpaired|pluralize }}</button></form>{% endif %}</div>
+  {% for t in teams %}
+    <div class="match-card" style="min-height:0;margin-bottom:.5rem"><div class="foot"><strong>{{ t.team.name }}</strong>
+      {% if t.complete %}{% badge "active" "Complete" %}{% else %}{% badge "withdrawn" "Needs a player" %}{% endif %}</div>
+      <div>{% for m in t.members %}{{ m.display_name }}{% if not forloop.last %} &amp; {% endif %}{% endfor %}</div>
+      <form method="post" action="{% url 'competitions:dissolve_team' competition.pk t.team.pk %}" data-confirm="Dissolve team {{ t.team.name }}? Players become unpaired." data-confirm-button="Dissolve">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">{% icon "trash" %}Dissolve</button></form></div>
+  {% empty %}{% include "partials/empty.html" with icon_name="users" title="No teams yet" text="Pair players manually or use Auto-pair." %}{% endfor %}
+  {% if team_form %}<hr><h3>Pair two players</h3>
+  <form method="post" action="{% url 'competitions:add_team' competition.pk %}">{% csrf_token %}{% include "partials/form.html" with form=team_form %}<button class="btn btn-sm" type="submit">{% icon "plus" %} Create team</button></form>{% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>{% icon "list" %} Import from a spreadsheet</h2>
+  <p class="muted">Add a whole list at once: fill in the Excel template, upload it, check the preview, then import.</p>
+  <div class="actions">
+    <a class="btn btn-lime btn-sm" href="{% url 'competitions:roster_upload' competition.pk %}">{% icon "plus" %} Upload spreadsheet</a>
+    <a class="btn btn-ghost btn-sm" href="{% url 'competitions:roster_template' competition.pk %}" data-no-loading="1">{% icon "download" %} Excel template</a>
+    <a class="btn btn-ghost btn-sm" href="{% url 'competitions:roster_template' competition.pk %}?format=csv" data-no-loading="1">CSV template</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>{% icon "plus" %} Add a player manually</h2>
+  <form method="post" action="{% url 'competitions:add_player' competition.pk %}">{% csrf_token %}{% include "partials/form.html" with form=add_form %}<button class="btn btn-sm" type="submit">Add player</button></form>
+</section>
+
+<section class="card">
+  <h2>{% icon "ticket" %} Invite codes</h2>
+  <form method="post" action="{% url 'competitions:add_invite' competition.pk %}">{% csrf_token %}{% include "partials/form.html" with form=invite_form %}<button class="btn btn-lime btn-sm" type="submit">{% icon "plus" %} Create invite</button></form>
+  <hr>
+  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Label</th><th>Uses</th><th>Expires</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+  {% for inv in invites %}<tr><td><code>{{ inv.hint }}…</code></td><td>{{ inv.label|default:"—" }}</td><td>{{ inv.uses }}{% if inv.max_uses %}/{{ inv.max_uses }}{% endif %}</td><td>{{ inv.expires_at|date:"M j" }}</td><td>{% badge inv.status %}</td>
+    <td>{% if inv.status == "active" %}<form method="post" action="{% url 'competitions:revoke_invite' competition.pk inv.pk %}" data-confirm="Revoke this invite? Anyone holding it won't be able to join." data-confirm-button="Revoke">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Revoke</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">No invites yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+</div>

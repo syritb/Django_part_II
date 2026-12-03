@@ -1,0 +1,18 @@
+{% extends "base_app.html" %}{% load courtflow %}
+{% block title %}Admins{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">{{ org.name }}</p><h1>Admins</h1>
+<p>Director and co-admins have <strong>equal</strong> rights: rosters, schedules, scores and publishing.</p></div></div>
+<div class="grid grid-2">
+  <section class="card"><h2>{% icon "shield" %} Current admins</h2>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+    {% for m in members %}<tr><td>{{ m.user.profile.display_name|default:m.user.username }}</td><td>{{ m.user.username }}</td><td>{% badge "active" m.get_role_display %}</td>
+      <td>{% if m.role != "director" %}<form method="post" action="{% url 'competitions:org_remove_admin' m.pk %}" data-confirm="Remove {{ m.user.username }} as a co-admin?" data-confirm-button="Remove">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">{% icon "trash" %}Remove</button></form>{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="card"><h2>{% icon "plus" %} Add a co-admin</h2>
+    <p class="muted">They need a CourtFlow account first (Sign up).</p>
+    <form method="post" novalidate>{% csrf_token %}{% include "partials/form.html" %}<button class="btn" type="submit">Add co-admin</button></form>
+  </section>
+</div>
+{% endblock %}

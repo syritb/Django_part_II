@@ -1,0 +1,68 @@
+{% extends "base_app.html" %}
+{% load courtflow %}
+{% block title %}My pickleball{% endblock %}
+{% block content %}
+<div class="page-head"><div><p class="eyebrow">Player dashboard</p><h1>Hi {{ profile.display_name }} 👋</h1></div></div>
+
+{% if not profile.gender and registrations|length == 0 %}
+<div class="alert alert-info">{% icon "info" %}<span>Some divisions need your gender and skill level. <a href="{% url 'accounts:profile' %}">Update your profile</a> before joining.</span></div>
+{% endif %}
+
+<div class="grid grid-2">
+  <section class="card next-match" aria-labelledby="next-h">
+    <h2 id="next-h">{% icon "clock" %} Your next match</h2>
+    {% if next %}
+      <div class="big">{{ next.match.court.name }}</div>
+      <p style="margin:.4rem 0 1rem;font-weight:700">{{ next.match.start|date:"D, M j" }} · {{ next.match.start|time:"g:i A" }} · Round {{ next.match.round_label }}</p>
+      <dl class="kv">
+        {% if next.partner %}<dt>Partner</dt><dd>{{ next.partner }}</dd>{% endif %}
+        <dt>Opponents</dt><dd>{{ next.opponents }}</dd>
+        <dt>Event</dt><dd>{{ next.match.competition.name }}</dd>
+      </dl>
+    {% else %}
+      <p>No upcoming matches yet. When the director publishes a schedule you'll see your court here.</p>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="join-h">
+    <h2 id="join-h">{% icon "ticket" %} Join with a code</h2>
+    <form method="get" action="{% url 'competitions:join' %}">
+      <div class="inline-fields"><div class="field"><label for="id_code">Invite code</label>{{ join_form.code }}</div>
+      <button class="btn btn-lime" type="submit">Join</button></div>
+    </form>
+    <hr>
+    <h3>My competitions</h3>
+    {% for r in registrations %}
+      <p><a href="{% url 'competitions:detail' r.competition.pk %}">{{ r.competition.name }}</a> {% badge r.competition.state r.competition.get_state_display %}</p>
+    {% empty %}<p class="muted">You haven't joined any competitions yet.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="card" aria-labelledby="sched-h" style="margin-top:1.25rem">
+  <div class="card-head"><h2 id="sched-h">{% icon "calendar" %} My schedule</h2></div>
+  {% for item in schedule %}
+    <div class="match-card{% if item.upcoming %} mine{% endif %}" style="min-height:0;margin-bottom:.6rem">
+      <div class="foot"><strong>{{ item.match.start|date:"D M j" }} · {{ item.match.start|time:"g:i A" }} · {{ item.match.court.name }}</strong>{% badge item.match.status item.match.get_status_display %}</div>
+      <div class="side">{% if item.partner %}You &amp; {{ item.partner }}{% else %}You{% endif %} <span class="vs">VS</span> {{ item.opponents }}</div>
+      <small class="muted">{{ item.match.competition.name }}</small>
+      {% if item.match.status == "final" %}<div class="score">Score: {{ item.match.score.score1 }} – {{ item.match.score.score2 }} <small>(side 1 – side 2; you're side {{ item.side }})</small></div>{% endif %}
+      {% if item.can_score %}
+      <form method="post" action="{% url 'competitions:submit_score' item.match.competition.pk item.match.pk %}" class="inline-fields" style="margin-top:.5rem">{% csrf_token %}
+        <input type="hidden" name="version" value="{{ item.match.version }}"><input type="hidden" name="next" value="{{ request.path }}">
+        <div class="field"><label for="s1-{{ item.match.pk }}">{{ item.match.side1_name }}</label><input id="s1-{{ item.match.pk }}" type="number" name="score1" min="0" inputmode="numeric" required></div>
+        <div class="field"><label for="s2-{{ item.match.pk }}">{{ item.match.side2_name }}</label><input id="s2-{{ item.match.pk }}" type="number" name="score2" min="0" inputmode="numeric" required></div>
+        <button class="btn btn-sm" type="submit">Submit score</button>
+      </form>
+      {% endif %}
+    </div>
+  {% empty %}
+    {% include "partials/empty.html" with icon_name="calendar" title="Nothing scheduled yet" text="Join a competition with an invite code from the director." %}
+  {% endfor %}
+</section>
+
+{% if notifications %}
+<section class="card" style="margin-top:1.25rem"><div class="card-head"><h2>{% icon "bell" %} Recent updates</h2><a href="{% url 'competitions:notifications' %}">See all</a></div>
+  <ul class="audit">{% for n in notifications %}<li>{% if not n.is_read %}<span class="badge">New</span> {% endif %}{{ n.message }} <small class="muted">· {{ n.created_at|timesince }} ago</small></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}
