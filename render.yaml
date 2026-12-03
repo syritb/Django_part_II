@@ -29,3 +29,10 @@ services:
         value: "3.12.8"
       - key: APP_NAME
         value: "CourtFlow"
+              # Your admin login. "sync: false" = Render asks you to type these when you create the Blueprint.
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
