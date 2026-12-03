@@ -80,6 +80,8 @@ def error_500(request):
 def dashboard(request):
     if is_admin_user(request.user):
         return admin_dashboard(request)
+    if request.user.is_superuser:          # site owner with no organization yet
+        return redirect("competitions:org_create")
     return player_dashboard(request)
 
 
