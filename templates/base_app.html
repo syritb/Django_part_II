@@ -12,6 +12,10 @@
     <a class="nav-link" href="{% url 'competitions:all_players' %}" {% if url_name == "all_players" %}aria-current="page"{% endif %}>{% icon "users" %} All players</a>
     <a class="nav-link" href="{% url 'competitions:org_admins' %}" {% if url_name == "org_admins" %}aria-current="page"{% endif %}>{% icon "shield" %} Admins</a>
     {% endif %}
+    {% if user.is_superuser %}
+    <a class="nav-link" href="{% url 'admin:competitions_organization_changelist' %}">{% icon "grid" %} Organizations</a>
+    <a class="nav-link" href="{% url 'admin:index' %}">{% icon "settings" %} Site admin</a>
+    {% endif %}
     <a class="nav-link" href="{% url 'competitions:join' %}" {% if url_name == "join" %}aria-current="page"{% endif %}>{% icon "ticket" %} Join with code</a>
     <a class="nav-link" href="{% url 'competitions:notifications' %}" {% if url_name == "notifications" %}aria-current="page"{% endif %}>{% icon "bell" %} Notifications{% if unread_count %}<span class="nav-count">{{ unread_count }}<span class="sr-only"> unread</span></span>{% endif %}</a>
     <div class="spacer"></div>
