@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -83,6 +84,9 @@ class ScheduleRequest:
     locked: list = field(default_factory=list)
     seed: int = 1
     attempts: int = 40
+        # Stop trying new variations after this many seconds and keep the best so far.
+    # Keeps the web request well under the server's timeout on slow (free) hosting.
+    time_budget: float = 6.0
 
 
 @dataclass
@@ -553,6 +557,10 @@ def generate_schedule(req: ScheduleRequest) -> ScheduleResult:
                               report, req.seed)
 
     attempt_fn = _fixed_attempt if fixed else _scramble_attempt
+    # Fewest games anyone can be short when the numbers don't divide evenly
+    # (e.g. 15 players x 14 games = 210 player-slots, 210 / 4 leaves 2 over).
+    min_unmet = (len(entrant_ids) * req.game_target) % (2 if fixed else 4)
+    started = time.monotonic()
     best = None
     for i in range(max(1, req.attempts)):
         rng = random.Random(req.seed * 7919 + i)
@@ -563,7 +571,13 @@ def generate_schedule(req: ScheduleRequest) -> ScheduleResult:
         if best is None or score < best[0]:
             best = (score, placed, games, unscheduled, pr, orr)
         if unmet_total == 0 and pr + orr == 0:
+            break                                   # perfect
+        # "As good as it gets": minimum possible shortfall and no repeat partners.
+        # (In scramble, repeat OPPONENTS are unavoidable at players − 1 games.)
+        if unmet_total <= min_unmet and not unscheduled and pr == 0 and (orr == 0 or not fixed):
             break
+        if time.monotonic() - started > req.time_budget:
+            break                                   # out of time: keep the best so far
 
     _, placed, games, unscheduled, pr, orr = best
     locked_drafts = [DraftMatch(lm.slot, lm.court, tuple(lm.side1), tuple(lm.side2),
