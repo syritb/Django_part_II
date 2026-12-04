@@ -1,0 +1,62 @@
+{% extends "base_app.html" %}
+{% load courtflow %}
+{% block title %}{{ org.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow"><a href="{% url 'competitions:org_list' %}">{% icon "arrow-left" %} Organizations</a></p>
+    <h1>{{ org.name }}</h1>
+    <p>{% icon "shield" %} Admins: {% for m in admins %}{{ m.user.profile.display_name|default:m.user.username }} ({{ m.get_role_display|lower }}){% if not forloop.last %}, {% endif %}{% empty %}none yet{% endfor %}</p></div>
+
+
+<h2>{% icon "trophy" %} Active competitions</h2>
+<div class="grid grid-2" style="margin-bottom:1.5rem">
+  {% for c in active %}
+  <section class="card">
+    <div class="card-head" style="margin-bottom:.4rem"><h3>{{ c.name }}</h3>{% badge c.state c.get_state_display %}</div>
+    <div class="meta"><span>{% icon "calendar" %}{{ c.start_date|date:"M j, Y" }}</span><span>{% icon "users" %}{{ c.players }} players</span><span>{{ c.get_kind_display }} · {{ c.get_skill_display }}</span></div>
+    <h4 style="margin:1rem 0 .4rem">Leaderboard — top 3</h4>
+    {% if c.top3 and c.top3.0.played %}
+      <ol class="audit">{% for r in c.top3 %}<li><span class="rank" aria-hidden="true">{{ r.rank }}</span> <strong>{{ r.name }}</strong> <small class="muted">· {{ r.wins }}–{{ r.losses }} · {% if r.diff > 0 %}+{% endif %}{{ r.diff }}</small></li>{% endfor %}</ol>
+    {% else %}<p class="muted">No scores yet.</p>{% endif %}
+    <div class="actions" style="margin-top:.75rem">
+      <a class="btn btn-sm" href="{% url 'competitions:detail' c.pk %}">{% icon "arrow-right" %} Open</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'competitions:detail' c.pk %}?tab=schedule">{% icon "calendar" %} Games</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'competitions:detail' c.pk %}?tab=leaderboards">{% icon "trophy" %} Full leaderboard</a>
+      {% if c.public_board %}<a class="btn btn-ghost btn-sm" href="{% url 'competitions:board' c.public_slug %}" target="_blank" rel="noopener">{% icon "eye" %} Spectator board</a>{% endif %}
+    </div>
+  </section>
+  {% empty %}
+  <div class="card">{% include "partials/empty.html" with icon_name="trophy" title="No active competitions" %}</div>
+  {% endfor %}
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <h2>{% icon "clock" %} Upcoming games</h2>
+    {% for m in upcoming %}
+      <div class="match-card" style="min-height:0;margin-bottom:.5rem">
+        <div class="foot"><strong>{{ m.start|date:"D M j" }} · {{ m.start|time:"g:i A" }} · {{ m.court.name }}</strong>{% badge m.status m.get_status_display %}</div>
+        <div class="side">{{ m.side1_name }} <span class="vs">VS</span> {{ m.side2_name }}</div>
+        <small><a href="{% url 'competitions:detail' m.competition.pk %}?tab=schedule">{{ m.competition.name }}</a></small>
+      </div>
+    {% empty %}<p class="muted">No upcoming games.</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2>{% icon "check" %} Latest results</h2>
+    {% for m in results %}
+      <div class="match-card" style="min-height:0;margin-bottom:.5rem">
+        <div class="foot"><strong>{{ m.court.name }} · Round {{ m.round_label }}</strong><span class="score">{{ m.score.score1 }} – {{ m.score.score2 }}</span></div>
+        <div class="side">{{ m.side1_name }} <span class="vs">VS</span> {{ m.side2_name }}</div>
+        <small><a href="{% url 'competitions:detail' m.competition.pk %}?tab=scores">{{ m.competition.name }}</a></small>
+      </div>
+    {% empty %}<p class="muted">No scores entered yet.</p>{% endfor %}
+  </section>
+</div>
+
+{% if past %}
+<section class="card" style="margin-top:1.25rem">
+  <h2>{% icon "flag" %} Past competitions</h2>
+  <ul class="audit">{% for c in past %}<li><a href="{% url 'competitions:detail' c.pk %}">{{ c.name }}</a> {% badge c.state c.get_state_display %} <small class="muted">· {{ c.start_date|date:"M j, Y" }}</small></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -35,7 +35,7 @@ from .models import (AuditEvent, Competition, Court, CourtAdminAssignment, Invit
                      MatchParticipant, Notification, Organization, OrganizationMembership,
                      Registration, Session, Team)
 from .permissions import (admin_org_ids, can_submit_score, competition_admin_required,
-                          is_admin_user, is_comp_admin, player_registration)
+                          is_admin_user, is_comp_admin, player_registration, visible_orgs)
 from .services import ServiceError
 
 JOIN_LIMIT = 20          # invite code attempts
@@ -258,6 +258,47 @@ def org_admins(request):
     members = org.memberships.select_related("user", "user__profile")
     return render(request, "competitions/org_admins.html", {"org": org, "members": members, "form": form})
 
+@login_required
+def org_list(request):
+    """All organizations you can see (the site owner sees every one)."""
+    orgs = (visible_orgs(request.user)
+            .annotate(n_comps=Count("competitions", distinct=True),
+                      n_active=Count("competitions", distinct=True,
+                                     filter=~Q(competitions__state__in=["completed", "cancelled"])),
+                      n_players=Count("competitions__registrations", distinct=True,
+                                      filter=Q(competitions__registrations__status="active")))
+            .prefetch_related("memberships__user").order_by("name"))
+    if not orgs and not request.user.is_superuser:
+        raise PermissionDenied
+    return render(request, "competitions/org_list.html",
+                  {"orgs": orgs, "my_ids": set(admin_org_ids(request.user))})
+
+
+@login_required
+def org_detail(request, org_id):
+    """One organization: its competitions (with a top-3 leaderboard each), upcoming
+    matches and latest results. 404 if it isn't yours — it's not even revealed."""
+    org = get_object_or_404(visible_orgs(request.user), pk=org_id)
+    comps = list(org.competitions.annotate(
+        players=Count("registrations", filter=Q(registrations__status="active"))).order_by("-start_date"))
+    active = [c for c in comps if not c.is_closed]
+    for c in active:
+        c.top3 = scoring.standings_payload(c)["win_loss"][:3]
+    now = timezone.now()
+    upcoming = (Match.objects.filter(competition__organization=org, end__gte=now,
+                                     status__in=[Match.Status.SCHEDULED, Match.Status.IN_PROGRESS])
+                .select_related("competition", "court", "team1", "team2")
+                .prefetch_related("participants__registration").order_by("start")[:8])
+    results = (Match.objects.filter(competition__organization=org, status=Match.Status.FINAL,
+                                    score__status="final")
+               .select_related("competition", "court", "score", "team1", "team2")
+               .prefetch_related("participants__registration").order_by("-score__updated_at")[:8])
+    return render(request, "competitions/org_detail.html", {
+        "org": org, "active": active, "past": [c for c in comps if c.is_closed],
+        "upcoming": upcoming, "results": results,
+        "admins": org.memberships.select_related("user", "user__profile"),
+        "is_member": org.pk in admin_org_ids(request.user),
+    })
 
 @login_required
 @require_POST

@@ -1,0 +1,30 @@
+{% extends "base_app.html" %}
+{% load courtflow %}
+{% block title %}Organizations{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><p class="eyebrow">{% if user.is_superuser %}Site owner view{% else %}Your organizations{% endif %}</p>
+    <h1>Organizations</h1>
+    <p>{{ orgs|length }} organization{{ orgs|length|pluralize }}. Click one to see its competitions, games and leaderboards.</p></div>
+  {% if user.is_superuser %}<a class="btn" href="{% url 'competitions:org_create' %}">{% icon "plus" %} New organization</a>{% endif %}
+</div>
+
+<div class="grid grid-3">
+  {% for o in orgs %}
+  <a class="card comp-card" href="{% url 'competitions:org_detail' o.pk %}">
+    <div class="card-head" style="margin-bottom:.5rem">
+      <h2 style="font-size:1.2rem">{{ o.name }}</h2>
+      {% if o.pk in my_ids %}{% badge "active" "Member" %}{% endif %}
+    </div>
+    <div class="meta">
+      <span>{% icon "trophy" %}{{ o.n_active }} active / {{ o.n_comps }} total</span>
+      <span>{% icon "users" %}{{ o.n_players }} player{{ o.n_players|pluralize }}</span>
+    </div>
+    <p class="muted" style="margin:.6rem 0 0"><small>{% icon "shield" %} Admins:
+      {% for m in o.memberships.all %}{{ m.user.username }}{% if not forloop.last %}, {% endif %}{% empty %}none yet{% endfor %}</small></p>
+  </a>
+  {% empty %}
+  <div class="card">{% include "partials/empty.html" with icon_name="grid" title="No organizations yet" text="Create one to get started." %}</div>
+  {% endfor %}
+</div>
+{% endblock %}

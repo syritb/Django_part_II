@@ -11,6 +11,8 @@ urlpatterns = [
     path("notifications/", views.notifications, name="notifications"),
     path("players/", views.all_players, name="all_players"),
     path("org/", views.org_admins, name="org_admins"),
+    path("organizations/", views.org_list, name="org_list"),
+    path("organizations/<int:org_id>/", views.org_detail, name="org_detail"),
     path("org/new/", views.org_create, name="org_create"),
     path("org/admins/<int:membership_id>/remove/", views.org_remove_admin, name="org_remove_admin"),
 

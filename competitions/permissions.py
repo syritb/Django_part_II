@@ -21,8 +21,18 @@ def is_admin_user(user):
 
 
 def is_comp_admin(user, competition):
-    return user.is_authenticated and competition.organization_id in admin_org_ids(user)
+    """Directors/co-admins of the competition's organization — or the site owner (superuser),
+    who can open every organization's competitions from the Organizations page."""
+    if not user.is_authenticated:
+        return False
+    return user.is_superuser or competition.organization_id in admin_org_ids(user)
 
+
+def visible_orgs(user):
+    """Organizations a user may browse: all of them for the site owner, otherwise their own."""
+    if user.is_superuser:
+        return Organization.objects.all()
+    return Organization.objects.filter(memberships__user=user).distinct()
 
 def player_registration(user, competition):
     if not user.is_authenticated:
